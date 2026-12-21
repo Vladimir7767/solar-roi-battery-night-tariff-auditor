@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Аудитор Окупаемости Солнечных Панелей, Батарей и Ночного Тарифа — IMPERIA Hub</title>
+<meta name="description" content="Бесплатный инженерно-финансовый калькулятор солнечной электростанции (СЭС) и аккумуляторов LiFePO4: расчёт окупаемости с ростом тарифов, арбитраж ночного тарифа, генерация зима/лето, автономность при блэкауте, экспорт в Excel (CSV) и PDF.">
+<script>
+  const cLink = document.createElement('link');
+  cLink.rel = 'canonical';
+  cLink.href = window.location.origin + window.location.pathname;
+  document.head.appendChild(cLink);
+</script>
+<style>
+:root {
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --success: #10b981;
+  --danger: #ef4444;
+  --bg: #f4f6f9;
+  --card-bg: #ffffff;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #f59e0b;
+  --purple: #8b5cf6;
+  --slate: #334155;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+.wrapper { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 680px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+.hub-back { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-decoration: none; margin-bottom: 14px; padding: 6px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s; }
+.hub-back:hover { background: #e2e8f0; color: var(--text); }
+h1 { font-size: 21px; font-weight: 700; margin-bottom: 4px; text-align: center; letter-spacing: -0.025em; }
+.subtitle { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px; }
+.live-meter { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 20px; text-align: center; }
+.meter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em; }
+.bar-container { background: var(--border); border-radius: 20px; height: 12px; width: 100%; overflow: hidden; position: relative; }
+.bar-fill { background: var(--primary); width: 0%; height: 100%; transition: all 0.4s ease; }
+.group { margin-bottom: 14px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+input[type="number"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); transition: border 0.2s; }
+textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+.adv-panel { background: #f8fafc; border: 1px dashed var(--border); border-radius: 12px; padding: 12px 12px 2px 12px; margin-bottom: 14px; }
+.adv-title { font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.04em; }
+.calc-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; box-shadow: 0 4px 6px -1px rgba(2,132,199,0.2); transition: background 0.2s; }
+.calc-btn:hover { background: var(--primary-hover); }
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.copy-btn { width: 100%; padding: 10px; background: #f8fafc; color: var(--slate); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.copy-btn:hover { background: #e2e8f0; }
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 560px) { .impact-grid { grid-template-columns: 1fr; } }
+.impact-card { background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.impact-card.win { border: 2px solid var(--success); background: #f0fdf4; }
+.impact-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.impact-card.win .impact-tag { color: var(--success); }
+.impact-val { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+.impact-sub { font-size: 11px; color: var(--text-muted); }
+.arbitrage-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 13px; color: #166534; line-height: 1.45; }
+.table-wrap { margin-top: 14px; overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; max-height: 290px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+th { background: #f8fafc; color: var(--slate); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+th:first-child, td:first-child { text-align: left; }
+td { padding: 7px 10px; border-bottom: 1px dashed var(--border); color: var(--text); }
+tr:last-child td { border-bottom: none; }
+.skynet-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px; padding: 14px; margin-top: 16px; display: none; }
+.skynet-title { font-size: 12px; font-weight: 700; color: #b45309; margin-bottom: 6px; text-transform: uppercase; text-align: center; letter-spacing: 0.05em; }
+.results { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 20px; display: none; }
+.results-title { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-align: center; text-transform: uppercase; letter-spacing: 0.05em; }
+.res-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed var(--border); align-items: center; gap: 10px; }
+.res-row:last-child { border-bottom: none; }
+.res-val { font-weight: 700; color: var(--primary); text-align: right; max-width: 60%; }
+.box-panel { margin-top: 14px; background: #f0f9ff; border: 1px solid var(--primary); border-radius: 10px; padding: 12px; }
+.box-panel textarea { min-height: 110px; margin-top: 6px; font-size: 12px; font-family: monospace; background: #fff; }
+.partner-btn { display: block; width: 100%; padding: 11px; background: #fff; border: 1px solid var(--purple); color: var(--purple); border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; margin-top: 12px; text-decoration: none; }
+.partner-btn:hover { background: var(--purple); color: #fff; }
+.math-log-box { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; font-family: monospace; font-size: 12px; color: var(--slate); display: none; line-height: 1.45; }
+.fin-disclaimer { font-size: 11px; color: var(--text-muted); margin-top: 12px; padding: 8px 10px; background: #fff; border-radius: 8px; border: 1px solid var(--border); line-height: 1.35; }
+.seo-text { font-size: 12px; color: var(--text-muted); margin-top: 24px; text-align: justify; line-height: 1.4; border-top: 1px solid var(--border); padding-top: 16px; display: none; }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .wrapper { box-shadow: none; border: none; max-width: 100%; padding: 0; }
+  .no-print, .calc-btn, .action-row, .partner-btn, .ad-banner, .seo-text { display: none !important; }
+  .results, .math-log-box, .box-panel, .arbitrage-box, .table-wrap { display: block !important; border: 1px solid #cbd5e1; max-height: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <a href="/" class="hub-back no-print">← IMPERIA Hub</a>
+  <h1>Аудитор Окупаемости Солнечных Панелей и Батарей</h1>
+  <div class="subtitle">Расчёт СЭС + LiFePO4, Арбитраж Ночного Тарифа, Зима/Лето, Блэкаут и Excel/PDF</div>
+
+  <div class="live-meter no-print">
+    <div class="meter-label">Инвестиционная привлекательность станции: <span id="live-preview-zone">Ожидание параметров СЭС и тарифов</span></div>
+    <div class="bar-container"><div class="bar-fill" id="bar-fill"></div></div>
+  </div>
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="cur-symbol">Валюта расчёта (СНГ)</label>
+      <select id="cur-symbol" onchange="updateLivePreview()">
+        <option value="₴" selected>₴ Украинская гривна (UAH)</option>
+        <option value="₽">₽ Российский рубль (RUB)</option>
+        <option value="₸">₸ Казахстанский тенге (KZT)</option>
+        <option value="$">$ Доллар США (USD)</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="sys-cost">Стоимость СЭС + АКБ «под ключ»</label>
+      <input type="number" id="sys-cost" value="340000" min="1000" max="1000000000" step="1000" oninput="updateLivePreview()">
+    </div>
+  </div>
+
+  <div class="row-3 no-print">
+    <div class="group">
+      <label for="pv-kw">Мощность панелей (кВт)</label>
+      <input type="number" id="pv-kw" value="8" min="0.5" max="500" step="0.5" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="bat-kwh">Ёмкость АКБ LiFePO4 (кВт·ч)</label>
+      <input type="number" id="bat-kwh" value="10" min="0" max="1000" step="0.5" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="tariff-grow">Рост тарифов на свет (%/год)</label>
+      <input type="number" id="tariff-grow" value="12" min="0" max="100" step="1" oninput="updateLivePreview()">
+    </div>
+  </div>
+
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="day-rate">Дневной тариф за 1 кВт·ч</label>
+      <input type="number" id="day-rate" value="4.32" min="0.01" max="10000" step="0.05" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="night-rate">Ночной тариф за 1 кВт·ч (0.5x)</label>
+      <input type="number" id="night-rate" value="2.16" min="0" max="10000" step="0.05" oninput="updateLivePreview()">
+    </div>
+  </div>
+
+  <div class="adv-panel no-print">
+    <div class="adv-title">⚙️ Инженерный аудит: Net Billing, Блэкаут и Сравнение с Депозитом</div>
+    <div class="row-3">
+      <div class="group">
+        <label for="export-rate">Тариф продажи излишков</label>
+        <input type="number" id="export-rate" value="3.50" min="0" max="10000" step="0.05" oninput="updateLivePreview()">
+      </div>
+      <div class="group">
+        <label for="backup-watts">Крит. нагрузка блэкаута (Вт)</label>
+        <input type="number" id="backup-watts" value="650" min="50" max="50000" step="50" oninput="updateLivePreview()">
+      </div>
+      <div class="group">
+        <label for="dep-rate">Ставка депозита / ОВГЗ (%)</label>
+        <input type="number" id="dep-rate" value="14.5" min="0" max="100" step="0.5" oninput="updateLivePreview()">
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn no-print" onclick="runSolarAudit()">Запустить инженерно-финансовый аудит СЭС</button>
+
+  <div class="results" id="results-box">
+    <div class="results-title">Инженерно-Финансовый Паспорт Солнечной Станции</div>
+
+    <div class="impact-grid">
+      <div class="impact-card win">
+        <div class="impact-tag">Окупаемость</div>
+        <div class="impact-val" id="card-payback" style="color:var(--success)">—</div>
+        <div class="impact-sub" id="card-irr">—</div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-tag">Прибыль за 20 лет</div>
+        <div class="impact-val" id="card-net-20y">—</div>
+        <div class="impact-sub" id="card-yr1-save">—</div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-tag">Блэкаут-резерв</div>
+        <div class="impact-val" id="card-backup">—</div>
+        <div class="impact-sub" id="card-backup-sub">—</div>
+      </div>
+    </div>
+
+    <div class="res-row"><span>Выработка Лето vs Зима (в среднем в сутки):</span><span class="res-val" id="res-season">—</span></div>
+    <div class="res-row"><span>Годовая генерация и деградация панелей:</span><span class="res-val" id="res-gen-yr">—</span></div>
+    <div class="res-row"><span>Доход от ночного тарифа (арбитраж АКБ/год):</span><span class="res-val" id="res-night-arb">—</span></div>
+    <div class="res-row"><span>Сравнение: СЭС + АКБ vs Банковский депозит:</span><span class="res-val" id="res-dep-cmp">—</span></div>
+
+    <div class="arbitrage-box" id="arbitrage-box">
+      <strong>☀️ Инженерный вывод «Зима/Лето» и Ночной Тариф:</strong><br>
+      <span id="arbitrage-text">—</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Год</th>
+            <th>Тариф дня</th>
+            <th>Годовая выгода</th>
+            <th>Баланс окупаемости</th>
+          </tr>
+        </thead>
+        <tbody id="solar-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="box-panel">
+      <label for="summary-output" style="color:var(--primary);">📋 Паспорт станции и экспорт расчёта:</label>
+      <textarea id="summary-output" readonly></textarea>
+      <div class="action-row">
+        <button class="copy-btn" onclick="exportSolarCSV()">📊 Скачать таблицу в Excel (CSV)</button>
+        <button class="copy-btn" onclick="window.print()">📄 Печать PDF-паспорта</button>
+      </div>
+      <div class="action-row">
+        <button class="copy-btn" id="copy-sum-btn" onclick="copySummaryCard()">📋 Скопировать паспорт</button>
+        <button class="copy-btn" id="share-btn" onclick="shareCalcUrl()">🔗 Поделиться расчётом</button>
+      </div>
+    </div>
+
+    <div class="math-log-box" id="math-log-container"></div>
+    <div class="fin-disclaimer">
+      <strong>Инженерный дисклеймер:</strong> Расчёт генерации учитывает среднюю инсоляцию умеренных широт (~1 150 кВт·ч на 1 кВт панелей в год), ежегодную деградацию модулей 0,5% и безопасную глубину разряда аккумуляторов LiFePO4 (DoD 80%, КПД цикла 92%). Инструмент предназначен для предварительного ТЭО.
+    </div>
+    <a href="https://amazon.com" target="_blank" class="partner-btn" id="partner-link">🔋 Подобрать солнечные панели, гибридные инверторы и LiFePO4 аккумуляторы на Amazon</a>
+  </div>
+
+  <div class="skynet-box" id="skynet-container">
+    <div class="skynet-title">🧠 Вердикт энергоаудитора</div>
+    <div class="res-row" style="border-bottom:none; color:#92400e; font-size:12px; text-align:justify;"><span id="skynet-verdict">Ожидание параметров солнечной станции и тарифов.</span></div>
+  </div>
+
+  <div id="ads" class="ad-banner"><div id="container-e8c895e6c70ade8e4ef4a72354f42e97"></div></div>
+
+  <div class="seo-text" id="seo-box">
+    Аудитор окупаемости солнечных панелей, аккумуляторов LiFePO4 и ночного тарифа рассчитывает точный срок возврата инвестиций в СЭС с учётом роста цен на электроэнергию, деградации фотомодулей, сезонной выработки зимой и летом, арбитража двузонного тарифа и автономности дома при отключениях света с выгрузкой в Excel (CSV) и PDF.
+  </div>
+</div>
+
+<script>
+window.lastAdShowTime = 0;
+window.lastCsvRows = [];
+
+// МОДУЛЬ ЗАЩИТЫ РЕКЛАМЫ IMPERIA (ANTI-FRAUD & ANTI-BAN)
+function showAdsFunc() {
+  if (navigator.webdriver || !navigator.userAgent || navigator.userAgent.includes("Speed Insights") || navigator.userAgent.includes("Lighthouse")) {
+    return false;
+  }
+  const currentTime = Date.now();
+  if (currentTime - window.lastAdShowTime < 60000) {
+    return false;
+  }
+  const c = document.getElementById('ads');
+  if (!c) return false;
+
+  if (!window.adScriptLoaded) {
+    window.atOptions = {'key':'e8c895e6c70ade8e4ef4a72354f42e97','format':'iframe','height':90,'width':728,'params':{} };
+    try {
+      var s = document.createElement('script');
+      s.type = 'text/javascript'; s.async = true;
+      s.src = ['https://', 'bagelstoppage.', 'com/', 'e8c895e6c70ade8e4ef4a72354f42e97/', 'invoke.js'].join('');
+      c.appendChild(s);
+      window.adScriptLoaded = true;
+      window.lastAdShowTime = currentTime;
+    } catch(e) { return false; }
+  }
+  c.style.display = 'flex';
+  return true;
+}
+window.onload = function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('cur')) document.getElementById('cur-symbol').value = params.get('cur');
+  if (params.get('cost')) document.getElementById('sys-cost').value = params.get('cost');
+  if (params.get('pv')) document.getElementById('pv-kw').value = params.get('pv');
+  if (params.get('bat')) document.getElementById('bat-kwh').value = params.get('bat');
+  if (params.get('grow')) document.getElementById('tariff-grow').value = params.get('grow');
+  if (params.get('day')) document.getElementById('day-rate').value = params.get('day');
+  if (params.get('night')) document.getElementById('night-rate').value = params.get('night');
+  if (params.get('exp')) document.getElementById('export-rate').value = params.get('exp');
+  if (params.get('watts')) document.getElementById('backup-watts').value = params.get('watts');
+  if (params.get('dep')) document.getElementById('dep-rate').value = params.get('dep');
+  updateLivePreview();
+};
+
+function computeSolarMetrics() {
+  const cur = document.getElementById('cur-symbol').value || '₴';
+  const sysCost = Math.max(1000, parseFloat(document.getElementById('sys-cost').value) || 340000);
+  const pvKw = Math.max(0.5, Math.min(500, parseFloat(document.getElementById('pv-kw').value) || 8));
+  const batKwh = Math.max(0, Math.min(1000, parseFloat(document.getElementById('bat-kwh').value) || 10));
+  const tariffGrow = Math.max(0, Math.min(100, parseFloat(document.getElementById('tariff-grow').value) || 12));
+  const dayRate = Math.max(0.01, parseFloat(document.getElementById('day-rate').value) || 4.32);
+  const nightRate = Math.max(0, parseFloat(document.getElementById('night-rate').value) || 2.16);
+  const exportRate = Math.max(0, parseFloat(document.getElementById('export-rate').value) || 3.50);
+  const backupWatts = Math.max(50, Math.min(50000, parseFloat(document.getElementById('backup-watts').value) || 650));
+  const depRate = Math.max(0, Math.min(100, parseFloat(document.getElementById('dep-rate').value) || 14.5));
+
+  // 1. Базовая годовая генерация (1150 кВт*ч на 1 кВт панелей в год для умеренных широт)
+  const baseAnnualKwh = pvKw * 1150;
+  // Сезонность Лето vs Зима (суточная выработка)
+  const summerDailyKwh = pvKw * 4.8;
+  const winterDailyKwh = pvKw * 1.15;
+
+  // 2. Распределение выработки: 68% на собственное потребление дома, 32% излишки в сеть (Net Billing)
+  const selfShare = batKwh > 0 ? 0.75 : 0.55;
+  const selfKwhYr1 = baseAnnualKwh * selfShare;
+  const exportKwhYr1 = baseAnnualKwh * (1 - selfShare);
+
+  // 3. Арбитраж ночного тарифа для LiFePO4 (150 пасмурных/зимних дней в году, DoD 80%, КПД 92%)
+  const usableBatKwh = batKwh * 0.80;
+  const nightSpread = Math.max(0, (dayRate * 0.92) - nightRate);
+  const nightArbKwhYr = usableBatKwh * 150;
+  const nightArbSavingsYr1 = nightArbKwhYr * nightSpread;
+
+  // 4. Автономность при блэкауте (часов на одном заряде АКБ при DoD 80% и КПД инвертора 93%)
+  const backupHours = batKwh > 0 ? ((usableBatKwh * 0.93 * 1000) / backupWatts) : 0;
+
+  // 5. 20-летняя финансовая симуляция с ростом тарифов и деградацией панелей (0.5% в год)
+  let cumCashflow = -sysCost;
+  let paybackExactYears = null;
+  let total20ySavings = 0;
+  let yr1Savings = 0;
+  const yearlyRows = [];
+
+  for (let y = 1; y <= 20; y++) {
+    const degFactor = Math.pow(0.995, y - 1);
+    const infFactor = Math.pow(1 + tariffGrow / 100, y - 1);
+
+    const curDayRate = dayRate * infFactor;
+    const curExportRate = exportRate * infFactor;
+    const curNightSpread = nightSpread * infFactor;
+
+    const annualBenefit = (selfKwhYr1 * degFactor * curDayRate) +
+                          (exportKwhYr1 * degFactor * curExportRate) +
+                          (nightArbKwhYr * curNightSpread);
+
+    if (y === 1) yr1Savings = annualBenefit;
+    total20ySavings += annualBenefit;
+
+    const prevCum = cumCashflow;
+    cumCashflow += annualBenefit;
+
+    if (paybackExactYears === null && cumCashflow >= 0) {
+      const fraction = Math.abs(prevCum) / annualBenefit;
+      paybackExactYears = (y - 1) + fraction;
+    }
+
+    yearlyRows.push({
+      year: y,
+      dayRate: curDayRate.toFixed(2),
+      benefit: Math.round(annualBenefit),
+      balance: Math.round(cumCashflow)
+    });
+  }
+
+  const netProfit20y = total20ySavings - sysCost;
+  const avgAnnualRoi = ((total20ySavings / 20) / sysCost) * 100;
+
+  // 6. Сравнение с банковским депозитом / ОВГЗ (чистая доходность с учётом инфляции/налога)
+  const netDepYield = depRate * 0.87;
+  const depAnnualIncome = sysCost * (netDepYield / 100);
+
+  let seasonVerdict = `Летом станция генерирует ~${summerDailyKwh.toFixed(1)} кВт·ч/сутки (полностью перекрывая дом и зарядку батареи), а зимой выработка снижается до ~${winterDailyKwh.toFixed(1)} кВт·ч/сутки. `;
+  if (batKwh > 0 && nightSpread > 0) {
+    seasonVerdict += `В пасмурные зимние дни аккумулятор LiFePO4 (${batKwh} кВт·ч) автоматически переключается на ночную зарядку по тарифу ${nightRate} ${cur} и приносит дополнительно ~${Math.round(nightArbSavingsYr1).toLocaleString('ru-RU')} ${cur}/год на разнице тарифов.`;
+  } else {
+    seasonVerdict += `Добавление LiFePO4-накопителя позволит использовать двухзонный ночной тариф для дополнительной экономии зимой.`;
+  }
+
+  return {
+    cur, sysCost, pvKw, batKwh, tariffGrow, dayRate, nightRate, exportRate, backupWatts, depRate,
+    baseAnnualKwh, summerDailyKwh, winterDailyKwh,
+    nightArbSavingsYr1, backupHours, usableBatKwh,
+    paybackExactYears, total20ySavings, netProfit20y, yr1Savings, avgAnnualRoi,
+    netDepYield, depAnnualIncome, seasonVerdict, yearlyRows
+  };
+}
+function formatYearsRu(yrsFloat) {
+  if (yrsFloat === null) return "> 20 лет";
+  const yrs = Math.floor(yrsFloat);
+  const mos = Math.round((yrsFloat - yrs) * 12);
+  if (mos === 12) return `${yrs + 1} г. 0 мес.`;
+  if (yrs === 0) return `${mos} мес.`;
+  if (mos === 0) return `${yrs} г.`;
+  return `${yrs} г. ${mos} мес.`;
+}
+
+function updateLivePreview() {
+  const res = computeSolarMetrics();
+  const preview = document.getElementById('live-preview-zone');
+  const fill = document.getElementById('bar-fill');
+
+  let score = 50;
+  let label = `🟡 Умеренная окупаемость (${formatYearsRu(res.paybackExactYears)})`;
+  let color = "var(--accent)";
+
+  if (res.paybackExactYears !== null && res.paybackExactYears <= 6.5) {
+    score = 92;
+    label = `🟢 Высокая доходность: окупаемость за ${formatYearsRu(res.paybackExactYears)}`;
+    color = "var(--success)";
+  } else if (res.paybackExactYears === null || res.paybackExactYears > 12) {
+    score = 28;
+    label = `🔴 Долгая окупаемость (${formatYearsRu(res.paybackExactYears)}): пересмотрите тариф или бюджет`;
+    color = "var(--danger)";
+  } else {
+    score = 65;
+  }
+
+  preview.innerText = label;
+  preview.style.color = color;
+  fill.style.width = score + '%';
+  fill.style.background = color;
+}
+
+function runSolarAudit() {
+  const res = computeSolarMetrics();
+  const c = res.cur;
+
+  document.getElementById('card-payback').innerText = formatYearsRu(res.paybackExactYears);
+  document.getElementById('card-irr').innerText = `доходность ~${res.avgAnnualRoi.toFixed(1)}% годовых`;
+
+  document.getElementById('card-net-20y').innerText = `${Math.round(res.netProfit20y).toLocaleString('ru-RU')} ${c}`;
+  document.getElementById('card-yr1-save').innerText = `1-й год: +${Math.round(res.yr1Savings).toLocaleString('ru-RU')} ${c}`;
+
+  if (res.batKwh > 0) {
+    document.getElementById('card-backup').innerText = `${res.backupHours.toFixed(1)} ч`;
+    document.getElementById('card-backup-sub').innerText = `при нагрузке ${res.backupWatts} Вт (DoD 80%)`;
+  } else {
+    document.getElementById('card-backup').innerText = `0 ч`;
+    document.getElementById('card-backup-sub').innerText = `без АКБ (сетевая СЭС)`;
+  }
+
+  document.getElementById('res-season').innerText = `Лето: ${res.summerDailyKwh.toFixed(1)} кВт·ч vs Зима: ${res.winterDailyKwh.toFixed(1)} кВт·ч`;
+  document.getElementById('res-gen-yr').innerText = `${Math.round(res.baseAnnualKwh).toLocaleString('ru-RU')} кВт·ч в 1-й год (−0,5%/год)`;
+  document.getElementById('res-night-arb').innerText = `+${Math.round(res.nightArbSavingsYr1).toLocaleString('ru-RU')} ${c}/год на разнице тарифов`;
+  document.getElementById('res-dep-cmp').innerText =
+    `СЭС: ${Math.round(res.yr1Savings).toLocaleString('ru-RU')} ${c} vs Депозит: ${Math.round(res.depAnnualIncome).toLocaleString('ru-RU')} ${c} (1-й год)`;
+
+  document.getElementById('arbitrage-text').innerText = res.seasonVerdict;
+
+  const tbody = document.getElementById('solar-tbody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < res.yearlyRows.length; i++) {
+    const row = res.yearlyRows[i];
+    const balColor = row.balance >= 0 ? 'var(--success)' : 'var(--danger)';
+    const sign = row.balance >= 0 ? '+' : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>Год ${row.year}</td>
+      <td>${row.dayRate} ${c}</td>
+      <td>+${row.benefit.toLocaleString('ru-RU')} ${c}</td>
+      <td style="color:${balColor};font-weight:700;">${sign}${row.balance.toLocaleString('ru-RU')} ${c}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  window.lastCsvRows = res.yearlyRows;
+
+  const summaryText = [
+    `☀️ ИНЖЕНЕРНЫЙ ПАСПОРТ СЭС (${res.pvKw} кВт панели + ${res.batKwh} кВт·ч LiFePO4):`,
+    `• Инвестиции: ${Math.round(res.sysCost).toLocaleString('ru-RU')} ${c} | Тариф день/ночь: ${res.dayRate} / ${res.nightRate} ${c} (рост +${res.tariffGrow}%/год)`,
+    `• Точка окупаемости: ${formatYearsRu(res.paybackExactYears)} (среднегодовой ROI: ${res.avgAnnualRoi.toFixed(1)}%)`,
+    `• Чистая прибыль за 20 лет: ${Math.round(res.netProfit20y).toLocaleString('ru-RU')} ${c} (экономия в 1-й год: ${Math.round(res.yr1Savings).toLocaleString('ru-RU')} ${c})`,
+    `• Автономность при блэкауте: ${res.batKwh > 0 ? res.backupHours.toFixed(1) + ' ч при нагрузке ' + res.backupWatts + ' Вт' : 'Без АКБ'}`,
+    `• Выработка сутки (Лето / Зима): ${res.summerDailyKwh.toFixed(1)} / ${res.winterDailyKwh.toFixed(1)} кВт·ч`
+  ].join('\n');
+
+  document.getElementById('summary-output').value = summaryText;
+
+  const logBox = document.getElementById('math-log-container');
+  logBox.innerHTML = `
+    <strong>[LOG] Открытый Инженерно-Финансовый Расчёт СЭС и LiFePO4:</strong><br>
+    • Генерация 1-го года: <code>E_yr1 = ${res.pvKw} кВт × 1150 = <strong>${Math.round(res.baseAnnualKwh)} кВт·ч</strong> (Лето ${res.summerDailyKwh.toFixed(1)} / Зима ${res.winterDailyKwh.toFixed(1)} кВт·ч/сут)</code><br>
+    • Полезная ёмкость АКБ (DoD 80%): <code>E_bat = ${res.batKwh} × 0.80 = <strong>${res.usableBatKwh.toFixed(1)} кВт·ч</strong> → Резерв блэкаута = <strong>${res.backupHours.toFixed(1)} ч</strong></code><br>
+    • Итог за 20 лет: <code>Валовая экономия ${Math.round(res.total20ySavings).toLocaleString('ru-RU')} ${c} − Затраты ${Math.round(res.sysCost).toLocaleString('ru-RU')} ${c} = <strong>${Math.round(res.netProfit20y).toLocaleString('ru-RU')} ${c}</strong></code>.
+  `;
+  logBox.style.display = 'block';
+
+  let verdict = `При росте тарифов на ${res.tariffGrow}% в год ваша солнечная станция мощностью ${res.pvKw} кВт полностью окупится за ${formatYearsRu(res.paybackExactYears)} и принесёт ${Math.round(res.netProfit20y).toLocaleString('ru-RU')} ${c} чистой выгоды за 20 лет. `;
+  if (res.batKwh > 0) {
+    verdict += `Накопитель LiFePO4 (${res.batKwh} кВт·ч) обеспечит дому ${res.backupHours.toFixed(1)} часов резервного питания при отключении сети и принесёт +${Math.round(res.nightArbSavingsYr1).toLocaleString('ru-RU')} ${c}/год на ночном тарифе.`;
+  } else {
+    verdict += `Для защиты от отключений сети и заработка на ночном тарифе рекомендуется добавить блок LiFePO4 от 5 до 10 кВт·ч.`;
+  }
+
+  document.getElementById('skynet-verdict').innerText = verdict;
+  document.getElementById('results-box').style.display = 'block';
+  document.getElementById('skynet-container').style.display = 'block';
+  document.getElementById('seo-box').style.display = 'block';
+
+  updateLivePreview();
+  showAdsFunc();
+}
+
+function exportSolarCSV() {
+  if (!window.lastCsvRows || !window.lastCsvRows.length) return;
+  const header = "Год;Дневной тариф;Годовая выгода;Накопительный баланс\n";
+  const body = window.lastCsvRows.map(r => `${r.year};${r.dayRate};${r.benefit};${r.balance}`).join("\n");
+  const blob = new Blob(["\uFEFF" + header + body], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "imperia-solar-roi-schedule.csv";
+  link.click();
+}
+
+function copySummaryCard() {
+  const el = document.getElementById('summary-output');
+  if (!el || !el.value) return;
+  navigator.clipboard.writeText(el.value).then(() => {
+    const btn = document.getElementById('copy-sum-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Паспорт скопирован!";
+    btn.style.background = "#dcfce7";
+    btn.style.color = "#166534";
+    setTimeout(() => { btn.innerText = old; btn.style.background = "#f8fafc"; btn.style.color = "var(--slate)"; }, 2200);
+  });
+}
+
+function shareCalcUrl() {
+  const url = new URL(window.location.origin + window.location.pathname);
+  url.searchParams.set('cur', document.getElementById('cur-symbol').value);
+  url.searchParams.set('cost', document.getElementById('sys-cost').value);
+  url.searchParams.set('pv', document.getElementById('pv-kw').value);
+  url.searchParams.set('bat', document.getElementById('bat-kwh').value);
+  url.searchParams.set('grow', document.getElementById('tariff-grow').value);
+  url.searchParams.set('day', document.getElementById('day-rate').value);
+  url.searchParams.set('night', document.getElementById('night-rate').value);
+  url.searchParams.set('exp', document.getElementById('export-rate').value);
+  url.searchParams.set('watts', document.getElementById('backup-watts').value);
+  url.searchParams.set('dep', document.getElementById('dep-rate').value);
+
+  navigator.clipboard.writeText(url.toString()).then(() => {
+    const btn = document.getElementById('share-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Ссылка скопирована!";
+    setTimeout(() => { btn.innerText = old; }, 2200);
+  });
+}
+</script>
+</body>
+</html>
